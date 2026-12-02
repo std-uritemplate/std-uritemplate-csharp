@@ -546,9 +546,23 @@ public class UriTemplate
                 case SubstitutionType.STRING:
                     return value == null;
                 case SubstitutionType.LIST:
-                    return ((IList)value).Cast<object>().All(v => v == null);
+                    foreach (object v in (IList)value)
+                    {
+                        if (v != null)
+                        {
+                            return false;
+                        }
+                    }
+                    return true;
                 case SubstitutionType.DICTIONARY:
-                    return ((IDictionary)value).Values.Cast<object>().All(v => v == null);
+                    foreach (object v in ((IDictionary)value).Values)
+                    {
+                        if (v != null)
+                        {
+                            return false;
+                        }
+                    }
+                    return true;
                 default:
                     return true;
             }
