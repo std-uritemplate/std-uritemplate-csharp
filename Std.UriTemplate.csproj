@@ -46,6 +46,10 @@
     <Compile Remove="test\**" />
     <EmbeddedResource Remove="test\**" />
     <None Remove="test\**" />
+    <Content Remove="Std.UriTemplate.Tests\**" />
+    <Compile Remove="Std.UriTemplate.Tests\**" />
+    <EmbeddedResource Remove="Std.UriTemplate.Tests\**" />
+    <None Remove="Std.UriTemplate.Tests\**" />
   </ItemGroup>
 
   <ItemGroup>
