@@ -374,6 +374,26 @@ public class UriTemplate
         return (cp >= 0xD800 && cp <= 0xDFFF);
     }
 
+    // code point order: a surrogate (U+10000 and up) sorts after any other unit
+    private static int CompareCodePoints(string a, string b)
+    {
+        int n = Math.Min(a.Length, b.Length);
+        for (int i = 0; i < n; i++)
+        {
+            char x = a[i];
+            char y = b[i];
+            if (x != y)
+            {
+                if (isSurrogate(x) != isSurrogate(y))
+                {
+                    return isSurrogate(x) ? 1 : -1;
+                }
+                return x - y;
+            }
+        }
+        return a.Length - b.Length;
+    }
+
     private static bool IsReserved(char c)
     {
         switch (c)
@@ -637,7 +657,13 @@ public class UriTemplate
         {
             throw new ArgumentException("Value trimming is not allowed on Dictionaries");
         }
-        foreach (DictionaryEntry v in value)
+        var entries = new List<DictionaryEntry>();
+        foreach (DictionaryEntry e in value)
+        {
+            entries.Add(e);
+        }
+        entries.Sort((a, b) => CompareCodePoints((string)a.Key, (string)b.Key));
+        foreach (DictionaryEntry v in entries)
         {
             if (composite)
             {
