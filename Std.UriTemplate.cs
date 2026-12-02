@@ -374,14 +374,32 @@ public class UriTemplate
         return (cp >= 0xD800 && cp <= 0xDFFF);
     }
 
-    private static bool isIprivate(char cp) {
-        return (0xE000 <= cp && cp <= 0xF8FF);
-    }
-
-    private static bool isUcschar(char cp) {
-        return (0xA0 <= cp && cp <= 0xD7FF)
-                || (0xF900 <= cp && cp <= 0xFDCF)
-                || (0xFDF0 <= cp && cp <= 0xFFEF);
+    private static bool IsReserved(char c)
+    {
+        switch (c)
+        {
+            case ':':
+            case '/':
+            case '?':
+            case '#':
+            case '[':
+            case ']':
+            case '@':
+            case '!':
+            case '$':
+            case '&':
+            case '\'':
+            case '(':
+            case ')':
+            case '*':
+            case '+':
+            case ',':
+            case ';':
+            case '=':
+                return true;
+            default:
+                return false;
+        }
     }
 
     private static void AddExpandedValue(string prefix, object value, StringBuilder result, int maxChar, bool replaceReserved)
@@ -398,8 +416,6 @@ public class UriTemplate
         }
         int max = (maxChar != -1) ? Math.Min(maxChar, codePointCount) : codePointCount;
         result.EnsureCapacity(max * 2); // hint to SB
-        bool toReserved = false;
-        StringBuilder reservedBuffer = new StringBuilder(3);
 
         if (max > 0 && prefix != null)
         {
@@ -411,50 +427,20 @@ public class UriTemplate
         {
             char character = stringValue[i];
 
-            if (character == '%' && !replaceReserved)
-            {
-                toReserved = true;
-                reservedBuffer.Clear();
-            }
-
             var toAppend = character.ToString();
             if (isSurrogate(character)) {
                 toAppend = Uri.EscapeDataString(char.ConvertFromUtf32(char.ConvertToUtf32(stringValue, i)));
                 i++; // skip the low surrogate
-            } else if (replaceReserved || isUcschar(character) || isIprivate(character)) {
+            } else if (replaceReserved || !IsReserved(character)) {
                 toAppend = Uri.EscapeDataString(toAppend);
             }
 
-            if (toReserved)
+            if (character == '%' && !replaceReserved && charCount + 3 <= max
+                && IsHexDigit(stringValue[i + 1])
+                && IsHexDigit(stringValue[i + 2]))
             {
-                reservedBuffer.Append(toAppend);
-
-                if (reservedBuffer.Length == 3)
-                {
-                    bool isEncoded = false;
-                    try
-                    {
-                        var original = reservedBuffer.ToString();
-                        isEncoded = !original.Equals(Uri.UnescapeDataString(original));
-                    }
-                    catch (Exception)
-                    {
-                        // ignore
-                    }
-
-                    if (isEncoded)
-                    {
-                        result.Append(reservedBuffer);
-                    }
-                    else
-                    {
-                        result.Append("%25");
-                        // only if !replaceReserved
-                        result.Append(reservedBuffer.ToString(1, 2));
-                    }
-                    toReserved = false;
-                    reservedBuffer.Clear();
-                }
+                // the hex digits that follow are unreserved and get copied raw
+                result.Append('%');
             }
             else
             {
@@ -473,12 +459,6 @@ public class UriTemplate
             }
 
             charCount++;
-        }
-
-        if (toReserved)
-        {
-            result.Append("%25");
-            result.Append(reservedBuffer.ToString(1, reservedBuffer.Length - 1));
         }
     }
 
