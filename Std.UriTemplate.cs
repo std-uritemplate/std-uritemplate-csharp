@@ -381,8 +381,10 @@ public class UriTemplate
 
         public int Compare(DictionaryEntry first, DictionaryEntry second)
         {
-            var a = (string)first.Key;
-            var b = (string)second.Key;
+            if (first.Key is not string a || second.Key is not string b)
+            {
+                return 0;
+            }
             int n = Math.Min(a.Length, b.Length);
             for (int i = 0; i < n; i++)
             {
