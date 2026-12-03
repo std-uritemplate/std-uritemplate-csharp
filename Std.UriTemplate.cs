@@ -545,8 +545,8 @@ public class UriTemplate
             {
                 case SubstitutionType.STRING:
                     return value == null;
-                case SubstitutionType.LIST:
-                    foreach (object v in (IList)value)
+                case SubstitutionType.LIST when value is IList list:
+                    foreach (object v in list)
                     {
                         if (v != null)
                         {
@@ -554,8 +554,8 @@ public class UriTemplate
                         }
                     }
                     return true;
-                case SubstitutionType.DICTIONARY:
-                    foreach (object v in ((IDictionary)value).Values)
+                case SubstitutionType.DICTIONARY when value is IDictionary dictionary:
+                    foreach (object v in dictionary.Values)
                     {
                         if (v != null)
                         {
