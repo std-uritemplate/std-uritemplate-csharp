@@ -545,10 +545,24 @@ public class UriTemplate
             {
                 case SubstitutionType.STRING:
                     return value == null;
-                case SubstitutionType.LIST:
-                    return ((IList)value).Count == 0;
-                case SubstitutionType.DICTIONARY:
-                    return ((IDictionary)value).Count == 0;
+                case SubstitutionType.LIST when value is IList list:
+                    foreach (object v in list)
+                    {
+                        if (v != null)
+                        {
+                            return false;
+                        }
+                    }
+                    return true;
+                case SubstitutionType.DICTIONARY when value is IDictionary dictionary:
+                    foreach (object v in dictionary.Values)
+                    {
+                        if (v != null)
+                        {
+                            return false;
+                        }
+                    }
+                    return true;
                 default:
                     return true;
             }
@@ -637,6 +651,10 @@ public class UriTemplate
         bool first = true;
         foreach (object v in value)
         {
+            if (v == null)
+            {
+                continue;
+            }
             if (first)
             {
                 AddValue(op, token, v, result, maxChar);
@@ -674,6 +692,10 @@ public class UriTemplate
         entries.Sort(CodePointComparer.Instance);
         foreach (DictionaryEntry v in entries)
         {
+            if (v.Value == null)
+            {
+                continue;
+            }
             if (composite)
             {
                 if (!first)
