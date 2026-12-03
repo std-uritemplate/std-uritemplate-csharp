@@ -375,23 +375,30 @@ public class UriTemplate
     }
 
     // code point order: a surrogate (U+10000 and up) sorts after any other unit
-    private static int CompareCodePoints(string a, string b)
+    private sealed class CodePointComparer : IComparer<DictionaryEntry>
     {
-        int n = Math.Min(a.Length, b.Length);
-        for (int i = 0; i < n; i++)
+        internal static readonly CodePointComparer Instance = new CodePointComparer();
+
+        public int Compare(DictionaryEntry first, DictionaryEntry second)
         {
-            char x = a[i];
-            char y = b[i];
-            if (x != y)
+            var a = (string)first.Key;
+            var b = (string)second.Key;
+            int n = Math.Min(a.Length, b.Length);
+            for (int i = 0; i < n; i++)
             {
-                if (isSurrogate(x) != isSurrogate(y))
+                char x = a[i];
+                char y = b[i];
+                if (x != y)
                 {
-                    return isSurrogate(x) ? 1 : -1;
+                    if (isSurrogate(x) != isSurrogate(y))
+                    {
+                        return isSurrogate(x) ? 1 : -1;
+                    }
+                    return x - y;
                 }
-                return x - y;
             }
+            return a.Length - b.Length;
         }
-        return a.Length - b.Length;
     }
 
     private static bool IsReserved(char c)
@@ -662,7 +669,7 @@ public class UriTemplate
         {
             entries.Add(e);
         }
-        entries.Sort((a, b) => CompareCodePoints((string)a.Key, (string)b.Key));
+        entries.Sort(CodePointComparer.Instance);
         foreach (DictionaryEntry v in entries)
         {
             if (composite)
