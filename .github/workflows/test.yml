@@ -36,3 +36,5 @@ jobs:
       # Common testing
       - name: Common - Run Tests for C#
         run: ./tests/test.sh csharp
+      - name: Common - Run Unit Tests for C#
+        run: ./csharp/unit.sh
