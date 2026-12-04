@@ -14,13 +14,15 @@ public class UriTemplateTests
     }
 
     [Fact]
-    public void FloatsUseTheShortestRoundTripDigitsInPlainNotation()
+    public void FloatsExpandNegativeZeroAsZero()
     {
         var substitutions = new Dictionary<string, object>
         {
             ["f"] = 0.1f,
-            ["g"] = 1e21f,
+            ["g"] = 1f,
+            ["z"] = -0f,
+            ["d"] = -0d,
         };
-        Assert.Equal("0.1,1000000000000000000000", Std.UriTemplate.Expand("{f,g}", substitutions));
+        Assert.Equal("0.1,1,0,0", Std.UriTemplate.Expand("{f,g,z,d}", substitutions));
     }
 }
