@@ -370,7 +370,8 @@ public class UriTemplate
         }
     }
 
-    private static bool isSurrogate(char cp) {
+    private static bool isSurrogate(char cp)
+    {
         return (cp >= 0xD800 && cp <= 0xDFFF);
     }
 
@@ -457,10 +458,13 @@ public class UriTemplate
             char character = stringValue[i];
 
             var toAppend = character.ToString();
-            if (isSurrogate(character)) {
+            if (isSurrogate(character))
+            {
                 toAppend = Uri.EscapeDataString(char.ConvertFromUtf32(char.ConvertToUtf32(stringValue, i)));
                 i++; // skip the low surrogate
-            } else if (replaceReserved || !IsReserved(character)) {
+            }
+            else if (replaceReserved || !IsReserved(character))
+            {
                 toAppend = Uri.EscapeDataString(toAppend);
             }
 
@@ -582,11 +586,53 @@ public class UriTemplate
             bool => value.ToString().ToLower(),
             int number => number.ToString(CultureInfo.InvariantCulture),
             long number => number.ToString(CultureInfo.InvariantCulture),
-            float number => number.ToString(CultureInfo.InvariantCulture),
-            double number => number.ToString(CultureInfo.InvariantCulture),
+            float number => formatFloat(number, number.ToString("R", CultureInfo.InvariantCulture)),
+            double number => formatFloat(number, number.ToString("R", CultureInfo.InvariantCulture)),
             decimal number => number.ToString(CultureInfo.InvariantCulture),
             _ => throw new ArgumentException($"Illegal class passed as substitution, found {value.GetType()}"),
         };
+    }
+
+    // Rewrites the shortest round-trip representation without an exponent; -0 is written 0.
+    private static string formatFloat(double value, string roundTrip)
+    {
+        if (double.IsNaN(value) || double.IsInfinity(value))
+        {
+            return roundTrip;
+        }
+        if (value == 0)
+        {
+            return "0";
+        }
+        var negative = roundTrip[0] == '-';
+        var number = negative ? roundTrip.Substring(1) : roundTrip;
+        var exponent = 0;
+        var exponentIndex = number.IndexOfAny(new[] { 'e', 'E' });
+        if (exponentIndex >= 0)
+        {
+            exponent = int.Parse(number.Substring(exponentIndex + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+            number = number.Substring(0, exponentIndex);
+        }
+        var dot = number.IndexOf('.');
+        var digits = dot >= 0 ? number.Remove(dot, 1) : number;
+        var point = (dot >= 0 ? dot : number.Length) + exponent;
+        var significant = digits.TrimStart('0');
+        point -= digits.Length - significant.Length;
+        digits = significant.TrimEnd('0');
+        string plain;
+        if (point <= 0)
+        {
+            plain = "0." + new string('0', -point) + digits;
+        }
+        else if (point >= digits.Length)
+        {
+            plain = digits + new string('0', point - digits.Length);
+        }
+        else
+        {
+            plain = digits.Substring(0, point) + "." + digits.Substring(point);
+        }
+        return negative ? "-" + plain : plain;
     }
 
     // returns true if expansion happened
