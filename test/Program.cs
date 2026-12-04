@@ -24,7 +24,7 @@ class Program
             string jsonData = File.ReadAllText(dataFile);
             var data = JsonConvert.DeserializeObject<Dictionary<string, object>>(jsonData, new DictionaryConverter());
 
-            string template = File.ReadAllText(templateFile).Trim();
+            string template = File.ReadAllText(templateFile);
 
             try
             {
